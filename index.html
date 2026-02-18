@@ -2,34 +2,329 @@
 <html lang="en">
 
 <head>
-    <title>Shouting Code</title>
+    <title>Crypto Price Tracker</title>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.5.0/css/font-awesome.min.css">
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.3/jquery.min.js"></script>
-    <script src="http://maxcdn.bootstrapcdn.com/bootstrap/3.3.5/js/bootstrap.min.js">
-    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f1117;
+            color: #e0e0e0;
+            padding: 2rem;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: #1c1f2e;
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid #2a2d3e;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .coin-symbol {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .coin-name {
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        .prices {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .exchange-label {
+            color: #aaa;
+            font-size: 0.85rem;
+        }
+
+        .price-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .price-value.loading {
+            color: #555;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid #2a2d3e;
+            margin: 0.75rem 0;
+        }
+
+        .spread-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .spread-label {
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .spread-value {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .spread-value.positive { color: #4caf50; }
+        .spread-value.negative { color: #f44336; }
+        .spread-value.neutral  { color: #888; }
+
+        .status-bar {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.8rem;
+            color: #555;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #555;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        .dot.live { background: #4caf50; animation: pulse 2s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
 </head>
 
 <body>
-    <!--     <button type="submit" class="btn btn-default"
-        onclick="ajaxRequest(this);">
-        <i class="fa fa-refresh"></i> Ajax Call
-    </button>
- -->
-    <div id="huobi"></div>
-    <div id="coinbase"></div>
-    <div style="color:#0000FF" id="eth_rate"></div>
-    <div>******************************</div>
-    <div id="huobi_btc"></div>
-    <div id="coinbase_btc"></div>
-    <div style="color:#0000FF" id="btc_rate"></div>
-    <div>*******************************</div>
-    <div id="huobi_ltc"></div>
-    <div id="coinbase_ltc"></div>
-    <div style="color:#0000FF" id="ltc_rate"></div>
+    <h1>Crypto Price Tracker</h1>
+    <p class="subtitle">Live prices from Coinbase &amp; Kraken — refreshes every 30 seconds</p>
 
-   
+    <div class="grid">
+        <!-- Bitcoin -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <div class="coin-symbol">&#8383; BTC</div>
+                    <div class="coin-name">Bitcoin</div>
+                </div>
+            </div>
+            <div class="prices">
+                <div class="price-row">
+                    <span class="exchange-label">Coinbase</span>
+                    <span class="price-value loading" id="coinbase_btc">Loading…</span>
+                </div>
+                <div class="price-row">
+                    <span class="exchange-label">Kraken</span>
+                    <span class="price-value loading" id="kraken_btc">Loading…</span>
+                </div>
+            </div>
+            <hr class="divider">
+            <div class="spread-row">
+                <span class="spread-label">Spread</span>
+                <span class="spread-value neutral" id="spread_btc">—</span>
+            </div>
+        </div>
+
+        <!-- Ethereum -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <div class="coin-symbol">&#926; ETH</div>
+                    <div class="coin-name">Ethereum</div>
+                </div>
+            </div>
+            <div class="prices">
+                <div class="price-row">
+                    <span class="exchange-label">Coinbase</span>
+                    <span class="price-value loading" id="coinbase_eth">Loading…</span>
+                </div>
+                <div class="price-row">
+                    <span class="exchange-label">Kraken</span>
+                    <span class="price-value loading" id="kraken_eth">Loading…</span>
+                </div>
+            </div>
+            <hr class="divider">
+            <div class="spread-row">
+                <span class="spread-label">Spread</span>
+                <span class="spread-value neutral" id="spread_eth">—</span>
+            </div>
+        </div>
+
+        <!-- Litecoin -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <div class="coin-symbol">&#321; LTC</div>
+                    <div class="coin-name">Litecoin</div>
+                </div>
+            </div>
+            <div class="prices">
+                <div class="price-row">
+                    <span class="exchange-label">Coinbase</span>
+                    <span class="price-value loading" id="coinbase_ltc">Loading…</span>
+                </div>
+                <div class="price-row">
+                    <span class="exchange-label">Kraken</span>
+                    <span class="price-value loading" id="kraken_ltc">Loading…</span>
+                </div>
+            </div>
+            <hr class="divider">
+            <div class="spread-row">
+                <span class="spread-label">Spread</span>
+                <span class="spread-value neutral" id="spread_ltc">—</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">Connecting…</span>
+    </div>
+
+    <script>
+        const coins = [
+            { id: 'btc', coinbase: 'BTC-USD', kraken: 'XBTUSD' },
+            { id: 'eth', coinbase: 'ETH-USD', kraken: 'ETHUSD' },
+            { id: 'ltc', coinbase: 'LTC-USD', kraken: 'LTCUSD' },
+        ];
+
+        function fmt(price) {
+            return '$' + Number(price).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function setPrice(id, value, error) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (error) {
+                el.textContent = 'Error';
+                el.classList.add('loading');
+            } else {
+                el.textContent = fmt(value);
+                el.classList.remove('loading');
+            }
+        }
+
+        function setSpread(id, p1, p2) {
+            const el = document.getElementById('spread_' + id);
+            if (!el || !p1 || !p2) return;
+            const diff = p1 - p2;
+            const pct = ((diff / p2) * 100).toFixed(3);
+            el.textContent = (diff >= 0 ? '+' : '') + fmt(diff) + ' (' + pct + '%)';
+            el.className = 'spread-value ' + (Math.abs(diff) < 0.01 ? 'neutral' : diff > 0 ? 'positive' : 'negative');
+        }
+
+        const prices = {};
+
+        async function fetchCoinbase(coin) {
+            const res = await fetch(
+                `https://api.coinbase.com/v2/prices/${coin.coinbase}/spot`
+            );
+            if (!res.ok) throw new Error('Coinbase HTTP ' + res.status);
+            const json = await res.json();
+            return parseFloat(json.data.amount);
+        }
+
+        async function fetchKraken(coin) {
+            const res = await fetch(
+                `https://api.kraken.com/0/public/Ticker?pair=${coin.kraken}`
+            );
+            if (!res.ok) throw new Error('Kraken HTTP ' + res.status);
+            const json = await res.json();
+            if (json.error && json.error.length) throw new Error(json.error[0]);
+            const key = Object.keys(json.result)[0];
+            return parseFloat(json.result[key].c[0]);
+        }
+
+        async function refresh() {
+            let ok = 0;
+            await Promise.allSettled(
+                coins.flatMap(coin => [
+                    fetchCoinbase(coin).then(p => {
+                        prices['coinbase_' + coin.id] = p;
+                        setPrice('coinbase_' + coin.id, p);
+                        ok++;
+                    }).catch(() => setPrice('coinbase_' + coin.id, null, true)),
+
+                    fetchKraken(coin).then(p => {
+                        prices['kraken_' + coin.id] = p;
+                        setPrice('kraken_' + coin.id, p);
+                        ok++;
+                    }).catch(() => setPrice('kraken_' + coin.id, null, true)),
+                ])
+            );
+
+            coins.forEach(coin => {
+                const p1 = prices['coinbase_' + coin.id];
+                const p2 = prices['kraken_' + coin.id];
+                if (p1 && p2) setSpread(coin.id, p1, p2);
+            });
+
+            const dot = document.getElementById('status-dot');
+            const txt = document.getElementById('status-text');
+            if (ok > 0) {
+                dot.className = 'dot live';
+                txt.textContent = 'Live · Last updated ' + new Date().toLocaleTimeString();
+            } else {
+                dot.className = 'dot';
+                txt.textContent = 'All requests failed — check your connection';
+            }
+        }
+
+        refresh();
+        setInterval(refresh, 30000);
+    </script>
 </body>
 
 </html>
